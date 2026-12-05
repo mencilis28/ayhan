@@ -116,29 +116,53 @@ const cars=[];for(let i=0;i<16;i++){const m=new THREE.Group();box(2.2,.9,4.5,pic
 // durum
 const st={x:R,z:0,h:0,v:0,roll:0};let score=0,time=TOTAL,on=[],running=false,toast,cool=0,fastT=0,ac;
 const names=["Mehmet","Ayşe","Cemil","Zeynep","Hasan Amca","Fatma Teyze","Emre","Elif","Kenan","Büşra"];
-const L={board:["Ayhan abi beni müsait yerde indir","Kaptan nabıyon?","Abi kart basmıyor, bi bakar mısın","Ayhan abi biraz acele et, geç kaldım","Abi klima var mı, bunaldık","Kaptan müzik açsana biraz","Ooo Ayhan abi, bugün de sen miydin!","Selamünaleyküm kaptan!"],
-rep:["Aleykümselam, buyur geç kardeşim","İyidir kardeşim, sen nabıyon","Merak etme, yetiştiririz","Hadi buyur, arkada yer var","Kemerler bağlansın, yola çıkıyoruz!"],
-out:["Eline sağlık Ayhan abi","Allah razı olsun kaptan","Sağ ol abi, kolay gelsin","Hadi hayırlı işler kaptan","Yarın yine görüşürüz abi"],
-amb:["Abi çok hızlı gidiyorsun ya","Hava ne güzel bugün","Ayhan abi radyoyu açsana","Dün maçı gördün mü kaptan?","Şu trafik de bitmiyor ya","Abi lastikler yeni mi, çok rahat gidiyor","Kaptan bi çay içsek mi terminalde"],
-horn:["Abi korna çalma ya, kalp krizi geçireceğim!","Ne bağırıyon abi!","Ayhan abi sakin ol be","Hocam hayırdır, yangın mı var?"],
-fast:["Abi yavaş git, kalbim duracak!","Kaptan Formula 1 mi bu?","Ayhan abi ben daha genciz!"],
-crash:["Dikkat et abi!","Ayhan abi ne yapıyon!","Allah Allah, kaptan nereye bakıyon?"]};
+const hn=n=>({'Hasan Amca':'amcam','Fatma Teyze':'teyzeciğim'})[n]||'kardeşim';
+const fl=(t,n)=>t.split('{h}').join(hn(n));
+const fmt=sec=>sec<60?sec+' saniye':'yaklaşık '+Math.round(sec/60)+' dakika';
+const TALK=[
+["Selamünaleyküm kaptan!",["Aleykümselam {h}, hoş geldin, buyur geç."],["Hoş bulduk abi, sağ ol"]],
+["Kaptan nabıyon?",["İyidir {h}, şükür. Sen nabıyon, işe mi gidiyon?"],["Aynen abi, mesaiye yetişmem lazım"]],
+["Abi kart basmıyor, bi bakar mısın",["Kartı bi daha okut {h}. Yine olmazsa bakiye bitmiştir, yüklemeyi Merkez durağında yapabilirsin."],["Tamam abi, bi daha deneyeyim… oldu, sağ ol"]],
+["Abi klima var mı, bunaldık",["Var {h} ama bugün hava serin, camı biraz aralayın yeter."],["Tamam abi, açtım, ferahladık"]],
+["Kaptan müzik açsana biraz",["Radyoyu açıyorum {h} ama sesi kısık tutalım, herkes rahat etsin."],["Haklısın abi, kısık olsun"]],
+["Dün maçı gördün mü kaptan?",["Gördüm {h}, hakem rezaletti ya!"],["Aynen abi, penaltı kesin vardı"]],
+["Şu trafik de bitmiyor ya",["Sabret {h}, şehir kalabalık ama bizim hat akıcıdır, geç kalmazsın."],["İnşallah abi"]],
+["Ayhan abi öğrenci kartım var, indirim var mı?",["Var {h}, yarım bilet, kartı okutman yeter."],["Süper abi, eline sağlık"]],
+["Hava ne güzel bugün",["Maşallah {h}, gezmelik hava."],["Akşam sahile inmeyi düşünüyorum abi"]],
+["Abi lastikler yeni mi, çok rahat gidiyor",["Geçen ay değiştirdik {h}, bakım düzenli yapılıyor."],["Belli oluyor abi, eline sağlık"]],
+["Ayhan abi bu otobüs kaç yıllık?",["Altı yıllık {h}, ama bakımlı, hiç yarı yolda bırakmadı."],["Maşallah abi, hâlâ yeni gibi"]]];
+function eta(i){const s=stops[i],dx=s.zx-st.x,dz=s.zz-st.z,d=Math.hypot(dx,dz);return{sec:Math.max(5,Math.round(d/16/5)*5),near:d<40,dir:Math.abs(dx)>Math.abs(dz)?(dx>0?'doğu yönünde':'batı yönünde'):(dz>0?'güney yönünde':'kuzey yönünde')}}
+function askDest(q){const e=eta(q.d),n=stops[q.d].name;bub(q.n,'Abi '+n+'’e gider mi bu?');
+later(()=>ay(e.near?'Gider '+hn(q.n)+', zaten hemen şurada, '+fmt(e.sec)+'.':'Gider '+hn(q.n)+'. '+n+' durağı '+e.dir+', '+fmt(e.sec)+' sürer.'),1400);
+later(()=>bub(q.n,e.sec<45?'Tamam abi, yetişirim o zaman':'Uzakmış ya, neyse sağ ol abi'),3200)}
+function askEta(q){const e=eta(q.d),n=stops[q.d].name;bub(q.n,'Abi '+n+' durağına daha ne kadar var?');
+later(()=>ay(e.near?'Geldik sayılır '+hn(q.n)+', hazırlan.':fmt(e.sec)+' kadar var '+hn(q.n)+', '+e.dir+'.'),1400);later(()=>bub(q.n,pick(['Tamam abi, sağ ol','Peki kaptan, sağ olasın'])),3200)}
+function dropAsk(q){const n=stops[q.d].name;bub(q.n,'Ayhan abi beni müsait yerde indir');
+later(()=>ay('Ben sadece duraklarda indirebilirim '+hn(q.n)+', nereye gidiyon?'),1400);later(()=>bub(q.n,n+' durağında indir abi'),3000);later(()=>ay('Tamam '+hn(q.n)+', '+n+' gelince haber veririm.'),4600)}
+function askTime(q){bub(q.n,'Ayhan abi mesai ne zaman bitiyor, çay içelim mi?');later(()=>ay('Mesainin bitmesine '+Math.ceil(time/60)+' dakika var '+hn(q.n)+', sonra içeriz.'),1500);later(()=>bub(q.n,'Söz abi, çay benden'),3200)}
+function lateWait(q){bub(q.n,pick(['Ayhan abi geç kaldın, yarım saattir bekliyoruz!','Kaptan neredeydin, ben burada donuyordum!']));later(()=>ay('Trafik vardı '+hn(q.n)+', kusura bakma. Buyur, hemen yola çıkıyoruz.'),1400)}
+const lastT={};function talkQ(q){let t,k=0;do{t=rI(TALK.length)}while(lastT[t]&&Date.now()-lastT[t]<40000&&k++<20);lastT[t]=Date.now();const e=TALK[t];bub(q.n,e[0]);later(()=>ay(fl(pick(e[1]),q.n)),1400);later(()=>bub(q.n,pick(e[2])),3000)}
+function chat(q){const r=Math.random();r<.3?askDest(q):r<.45?dropAsk(q):talkQ(q)}
+let wt=0,m1=0,m2=0,tw=0;
+function watch(dt){wt+=dt;if(wt<.5)return;wt=0;on.forEach(q=>{if(!q.an){const s=stops[q.d];if(Math.hypot(s.zx-st.x,s.zz-st.z)<55){q.an=1;ay(s.name+' durağına yaklaşıyoruz '+q.n+', hazırlan.');later(()=>bub(q.n,pick(['Tamam abi, sağ ol','Hazırım kaptan'])),1400)}}});
+if(!m1&&score>=100){m1=1;ay('Bugün kazanç fena değil, patron sevinir.')}if(!m2&&score>=300){m2=1;ay('Maaşı çıkardık maşallah!')}if(!tw&&time<30){tw=1;ay('Mesai bitmek üzere millet, son turlar!')}}
 function bub(who,txt,me){const c=$('chat'),d=document.createElement('div');d.className='b'+(me?' me':'');d.innerHTML='<i></i><span></span>';d.firstChild.textContent=who;d.lastChild.textContent=txt;c.appendChild(d);while(c.children.length>4)c.firstChild.remove();setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),400)},5200)}
 const ay=t=>bub('Ayhan',t,1),later=(f,ms)=>setTimeout(()=>running&&f(),ms);
 function say(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(toast);toast=setTimeout(()=>m.style.opacity=0,2200)}
 function hud(){$('sc').textContent=score+' ₺';const t=Math.max(0,Math.ceil(time));$('tm').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');$('pc').textContent='Yolcu '+on.length+'/'+CAP;
 $('dest').innerHTML=on.length?on.map(q=>'<span class="dot" style="background:'+stops[q.d].col+'"></span>').join(''):'<span style="font-weight:400">Hedef yok</span>'}
 const mkP=i=>{let d;do{d=rI(8)}while(d===i);return{d,n:pick(names)}};
-function service(s,i){const out=on.filter(q=>q.d===i);on=on.filter(q=>q.d!==i);score+=out.length*15;const inn=[];
+function service(s,i){const out=on.filter(q=>q.d===i);on=on.filter(q=>q.d!==i);score+=out.length*15;const inn=[];const late=s.wait.length>=4;
 while(s.wait.length&&on.length<CAP){const q=s.wait.shift();on.push(q);inn.push(q)}
 drawWait(s);hud();
 if(out.length||inn.length)say((out.length?out.length+' yolcu indi, +'+out.length*15+' ₺. ':'')+(inn.length?inn.length+' yolcu bindi.':''));else say(s.name+' durağı, kimse yok!');
-out.slice(0,2).forEach((q,k)=>later(()=>bub(q.n,pick(L.out)),300+k*900));
-inn.slice(0,2).forEach((q,k)=>later(()=>{bub(q.n,Math.random()<.4?'Abi '+stops[q.d].name+'’e gider mi bu?':pick(L.board));later(()=>ay(Math.random()<.4?'Gider kardeş, buyur geç':pick(L.rep)),1100)},500+k*1800))}
+out.slice(0,2).forEach((q,k)=>later(()=>{bub(q.n,pick(['Eline sağlık Ayhan abi','Allah razı olsun kaptan','Sağ ol abi, kolay gelsin','Hayırlı işler kaptan']));later(()=>ay(pick(['Rica ederim '+hn(q.n)+', iyi günler','Güle güle '+hn(q.n)+', yolun açık olsun','Hayırlı işler '+hn(q.n)])),1200)},300+k*2600));
+inn.slice(0,2).forEach((q,k)=>later(()=>{k===0&&late&&Math.random()<.6?lateWait(q):chat(q)},700+(out.length?2800:0)+k*5200));
+if(inn.length)later(()=>ay('Kapılar kapanıyor, tutunun!'),400)}
 setInterval(()=>{if(!running)return;const i=rI(8),s=stops[i];if(s.wait.length<6){s.wait.push(mkP(i));drawWait(s)}},1800);
-setInterval(()=>{if(!running)return;if(on.length&&Math.random()<.8){const q=pick(on);bub(q.n,pick(L.amb));if(Math.random()<.4)later(()=>ay(pick(L.rep)),1300)}else if(Math.random()<.5)bub(pick(names),pick(L.amb))},6500);
+setInterval(()=>{if(!running||!on.length)return;const q=pick(on),r=Math.random();r<.3?askEta(q):r<.4?askTime(q):talkQ(q)},8000);
 function horn(){if(!running)return;try{const o=ac.createOscillator(),gn=ac.createGain();o.type='square';o.frequency.value=340;gn.gain.value=.07;o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}catch(e){}
-if(peds.some(q=>Math.hypot(q.p.position.x-st.x,q.p.position.z-st.z)<30))bub(pick(names),pick(L.horn))}
+if(peds.some(q=>Math.hypot(q.p.position.x-st.x,q.p.position.z-st.z)<30)){const n=pick(names);bub(n,pick(['Abi korna çalma ya, kalp krizi geçireceğim!','Ne bağırıyon abi!','Hocam hayırdır, yangın mı var?']));later(()=>ay('Kusura bakma '+hn(n)+', istemeden bastım.'),1400)}}
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow')||e.code=='Space')e.preventDefault();if(e.code=='Space'||e.code=='KeyH')horn()});
 const keys={};addEventListener('keyup',e=>keys[e.code]=0);
 [['bL','L'],['bR','R'],['bG','G'],['bB','B']].forEach(([id,k])=>{const e=$(id);e.onpointerdown=()=>keys['p'+k]=1;e.onpointerup=e.onpointerleave=e.onpointercancel=()=>keys['p'+k]=0});$('bH').onpointerdown=horn;
@@ -163,9 +187,9 @@ st.roll+=(-sd*Math.min(1,st.v/20)*.05-st.roll)*Math.min(1,dt*6);
 st.x+=Math.sin(st.h)*st.v*dt;st.z+=Math.cos(st.h)*st.v*dt;
 tl.forEach(m=>m.material.color.setHex(dn&&st.v>0?0xff2020:0x7a0000));
 stops.forEach((s,i)=>{const d=Math.hypot(st.x-s.zx,st.z-s.zz);if(d<9){if(!s.inside&&Math.abs(st.v)<3){s.inside=true;service(s,i)}}else s.inside=false});
-cool-=dt;solids.forEach(b=>{const dx=st.x-b.x,dz=st.z-b.z,hx=b.w/2+4,hz=b.d/2+4;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))st.x=b.x+Math.sign(dx||1)*hx;else st.z=b.z+Math.sign(dz||1)*hz;st.v*=.4;if(cool<=0){cool=1.2;ay('Eyvah, bina yol değil usta!');say('Binaya çarptın!')}}});cars.forEach(c=>{if(Math.hypot(c.m.position.x-st.x,c.m.position.z-st.z)<4.6&&cool<=0){cool=1.5;const dx=st.x-c.m.position.x,dz=st.z-c.m.position.z,dd=Math.hypot(dx,dz)||1;st.x+=dx/dd*1.5;st.z+=dz/dd*1.5;st.v*=-.3;ay('Hoppala! Kusura bakma usta');if(on.length)bub(pick(on).n,pick(L.crash));say('Çarpışma!')}});
-fastT=st.v>23?fastT+dt:Math.min(0,fastT);if(fastT>2.5&&on.length){bub(pick(on).n,pick(L.fast));fastT=-8}
-time-=dt;if(Math.floor(time)!==Math.floor(time+dt))hud();
+cool-=dt;solids.forEach(b=>{const dx=st.x-b.x,dz=st.z-b.z,hx=b.w/2+4,hz=b.d/2+4;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))st.x=b.x+Math.sign(dx||1)*hx;else st.z=b.z+Math.sign(dz||1)*hz;st.v*=.4;if(cool<=0){cool=1.2;ay('Eyvah, bina yol değil usta!');say('Binaya çarptın!')}}});cars.forEach(c=>{if(Math.hypot(c.m.position.x-st.x,c.m.position.z-st.z)<4.6&&cool<=0){cool=1.5;const dx=st.x-c.m.position.x,dz=st.z-c.m.position.z,dd=Math.hypot(dx,dz)||1;st.x+=dx/dd*1.5;st.z+=dz/dd*1.5;st.v*=-.3;ay('Hoppala! Kusura bakma usta');if(on.length){const q=pick(on);bub(q.n,pick(['Dikkat et abi!','Ayhan abi ne yapıyon!','Kaptan nereye bakıyon?']));later(()=>ay('Kusura bakmayın arkadaşlar, bir anlık dalgınlık oldu.'),1500)}say('Çarpışma!')}});
+fastT=st.v>23?fastT+dt:Math.min(0,fastT);if(fastT>2.5&&on.length){const q=pick(on);bub(q.n,pick(['Abi yavaş git, kalbim duracak!','Kaptan Formula 1 mi bu?','Ayhan abi biraz yavaş, midem bulandı!']));later(()=>ay('Haklısın '+hn(q.n)+', biraz yavaşlıyorum.'),1400);fastT=-10}
+time-=dt;watch(dt);if(Math.floor(time)!==Math.floor(time+dt))hud();
 if(time<=0){running=false;ay('Mesai bitti, çay benden!');$('ov').style.display='flex';$('ov').innerHTML='<h1>Mesai bitti!</h1><p>Ayhan bugün <b>'+score+' ₺</b> kazandı. Eline sağlık şoför!</p><button onclick="location.reload()">Tekrar oyna</button>'}}
 cars.forEach(c=>{const A=nodes[c.f],Bn=nodes[c.t],dx=Bn.x-A.x,dz=Bn.z-A.z,L=Math.hypot(dx,dz);c.p+=c.s*dt;if(c.p>=L){const pv=c.f;c.f=c.t;c.p=0;const o=nodes[c.f].adj.filter(q=>q!==pv);c.t=o.length?pick(o):pv;return}const ux=dx/L,uz=dz/L;c.m.position.set(A.x+ux*c.p-uz*3.5,0,A.z+uz*c.p+ux*3.5);c.m.rotation.y=Math.atan2(ux,uz)});
 peds.forEach(q=>{const sg=segs[q.i],dx=sg[2]-sg[0],dz=sg[3]-sg[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;q.t+=q.d*q.s*dt;if(q.t<0||q.t>L){q.d=-q.d;q.t=Math.max(0,Math.min(L,q.t))}q.p.position.set(sg[0]+ux*q.t+uz*q.l,0,sg[1]+uz*q.t-ux*q.l);q.p.rotation.y=Math.atan2(ux*q.d,uz*q.d);walk(q.p,T+q.p.userData.t)});
